@@ -1,0 +1,9 @@
+# Generowany z src/ przez build.py — trafia tylko do release'u na GitHubie
+narzedzia.html
+
+# Ustawienia lokalne Claude Code
+.claude/
+
+# Prywatne notatki i dokumenty
+*.pdf
+*.txt

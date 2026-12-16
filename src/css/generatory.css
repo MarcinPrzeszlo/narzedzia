@@ -1,0 +1,283 @@
+/* ---------- formularze generatorów ---------- */
+
+.control > label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.control select { width: 100%; }
+
+
+/* ---------- generator haseł: ustawienia w kontenerach ---------- */
+
+/* Dwie kolumny: lewa węższa (Długość, Cyfry), prawa szersza (Litery, Znaki specjalne).
+   Każda kolumna ma szerokość swojego najszerszego kontenera, więc kontenery w kolumnie są równe.
+   Na wąskim ekranie jeden pod drugim. */
+.pw-form {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: start;
+  gap: 14px;
+  margin-bottom: 28px; /* wyraźny odstęp między ustawieniami a listą haseł */
+}
+
+@media (max-width: 760px) {
+  .pw-form { grid-template-columns: max-content; }
+}
+
+/* Kilka wierszy pól w jednej grupie (Znaki specjalne: Od/Do, a pod spodem Zestaw). */
+.pw-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pw-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.pw-group-title {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.pw-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+/* Pole z krótką etykietą nad nim. */
+.pw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pw-field select { width: auto; }
+
+/* Liczby mają 1–3 cyfry, więc pole na tyle (z zapasem na strzałki). */
+.pw-field input.num {
+  width: 90px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-field .pw-exclude { width: 160px; }
+
+/* Wyłączona grupa (np. bez znaków specjalnych): pola wygaszone. */
+.pw-fields.is-off,
+.pw-rows.is-off { opacity: 0.45; }
+
+/* Pole, które powoduje błąd ustawień. */
+.pw-form .is-invalid {
+  border-color: var(--danger-text) !important;
+  box-shadow: 0 0 0 1px var(--danger-text);
+}
+
+/* Przyciski i liczba haseł nad kontenerami, w jednej linii (jak rzędy przycisków w innych modułach). */
+.pw-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 20px;
+}
+
+.pw-run .pw-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-right: 6px;
+  font-size: 14px;
+}
+
+/* ---------- generator haseł: wyniki w kolumnach, z numerami ---------- */
+
+/* Dwie kolumny złożone z dziesiątek, numerowane po kolei z góry na dół
+   (31 haseł: 1–20 | 21–31). Dziesiątki są oddzielone większym odstępem. */
+.pw-results {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
+  align-items: start;
+}
+
+.pw-col,
+.pw-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pw-col { gap: 22px; }
+
+@media (max-width: 620px) {
+  .pw-results { grid-template-columns: 1fr; gap: 22px; }
+}
+
+/* Przyciski rozciągnięte do wysokości pola (stretch); numer wyśrodkowany w pionie. */
+.pw-item {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pw-item .idx { align-self: center; }
+
+.pw-item .idx {
+  flex: 0 0 2.2em;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-item input { flex: 1 1 auto; min-width: 0; }
+.pw-item button { flex: 0 0 auto; }
+
+/* ---------- generator numerów testowych ---------- */
+
+.gen-field { padding: 12px 16px; }
+
+.gen-field > label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+/* „Kopiuj” i „Losuj” mają wysokość pola z wartością (stretch). */
+.gen-value {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.gen-value select { flex: 0 0 200px; }
+.gen-value input { flex: 1 1 auto; min-width: 0; }
+.gen-value button { flex: 0 0 auto; }
+
+.gen-field .note { margin-top: 4px; min-height: 18px; }
+
+@media (max-width: 620px) {
+  .gen-value { flex-wrap: wrap; }
+  .gen-value select { flex: 1 1 100%; }
+}
+
+/* Nagłówek „Historia” z grupą operacji na całej historii (Wczytaj, Eksportuj, Wyczyść). */
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 32px 0 12px;
+}
+
+.history-head .section-title { margin: 0; }
+
+.history-tools {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.history-form {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.history-form .control { margin-bottom: 0; }
+
+/* Tytuł zestawu i „Zapisz zestaw” w jednej linii. */
+.history-save { display: flex; gap: 8px; }
+.history-save input { flex: 1 1 auto; min-width: 0; }
+.history-save button { flex: 0 0 auto; }
+
+.history-form .actions { margin-bottom: 0; }
+
+.entry {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.entry-head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.entry-title { font-weight: 800; }
+
+.entry-date {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+.entry td {
+  padding: 4px 0;
+  vertical-align: top;
+  border-top: 1px solid var(--border);
+}
+
+.entry td:first-child {
+  width: 220px;
+  color: var(--text-muted);
+  padding-right: 12px;
+}
+
+.entry td:last-child {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  word-break: break-all;
+}
+
+.entry-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.footer-note {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  margin-top: 32px;
+  padding-top: 14px;
+}
+
+@media (max-width: 620px) {
+  .wrap { padding: 24px 16px 48px; }
+  .entry td:first-child { width: 130px; }
+}

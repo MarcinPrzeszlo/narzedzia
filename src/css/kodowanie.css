@@ -1,0 +1,34 @@
+/* ---------- kodowanie i hash ---------- */
+
+.enc-grid { margin-bottom: 16px; }
+#encNonAsciiWrap[hidden] { display: none; }
+
+/* „Operacja” w rzędzie przycisków nad polami: etykieta, lista i (dla encji) pole wyboru w jednej linii. */
+.enc-op {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: 6px;
+}
+.enc-op > label:not(.checkbox) { font-weight: 700; font-size: 14px; }
+
+#encInput, #encOutput { height: 260px; min-height: 120px; }
+
+.hash-card { padding: 16px; }
+
+/* Skróty nie szersze niż pole „Wejście” (lewa kolumna siatki: połowa minus połowa odstępu 16 px). */
+.hash-card { max-width: calc(50% - 8px); }
+
+@media (max-width: 900px) {
+  .hash-card { max-width: none; }
+}
+/* „Kopiuj” ma wysokość pola ze skrótem (stretch); nazwa skrótu wyśrodkowana w pionie. */
+.hash-list {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px 10px;
+  align-items: stretch;
+}
+.hash-name { font-weight: 700; font-size: 13px; align-self: center; }
+

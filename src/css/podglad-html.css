@@ -1,0 +1,108 @@
+/* ---------- podgląd HTML i Markdown ---------- */
+
+/* Opcje tylko dla jednego typu (data-type) — ukryte dla drugiego mimo display: flex itp. */
+#panel-html [data-type][hidden] { display: none !important; }
+
+.html-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .html-grid { grid-template-columns: 1fr; }
+}
+
+.html-grid .field {
+  display: flex;
+  flex-direction: column;
+}
+
+.html-grid .ln-wrap { flex: 1 1 auto; }
+
+/* Domyślnie 60vh; uchwytem pola HTML można zmniejszyć do 25vh (jak pole JS), podgląd obok idzie za nim. */
+#htmlInput {
+  flex: 1 1 auto;
+  height: 60vh;
+  min-height: 25vh;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+#htmlJs {
+  flex: 1 1 auto;
+  min-height: 25vh;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* Konsola podglądu: wpisy console.* i błędy z ramki (js/podglad-html.js). */
+.js-console {
+  flex: 1 1 auto;
+  height: 25vh;
+  min-height: 25vh;
+  overflow: auto;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: 12.5px/1.5 "JetBrains Mono", Consolas, monospace;
+}
+.js-console > div {
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.js-console .warn { color: var(--warning-text); background: var(--warning-bg); }
+.js-console .error { color: var(--danger-text); background: color-mix(in srgb, var(--danger-text) 8%, transparent); }
+.js-console .info, .js-console .debug { color: var(--text-muted); }
+
+.preview-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 25vh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+/* W jednej kolumnie podgląd nie stoi obok pola HTML, za którym by szedł. */
+@media (max-width: 900px) {
+  .preview-frame { min-height: 60vh; }
+}
+
+
+/* „Kopiuj znacznik”: czcionka o stałej szerokości, żeby przykłady zaczynały się w jednej kolumnie. */
+#htmlMdSnippet,
+#htmlMdSnippet option {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+/* Podgląd Markdown w ciemnym motywie: tło ramki jak tło dokumentu (bez białego mignięcia przy odświeżaniu). */
+.preview-frame.md-dark { background: #0d1117; }
+
+/* ---------- pełny widok podglądu (jak pełny widok wyniku w formaterze) ---------- */
+
+html.html-full-open { overflow: hidden; }
+
+/* Przykrywa całą stronę (także nagłówek). Tło i odstępy z !important, bo style
+   „zeszyt” i „prosty” robią karty przezroczyste i bez marginesów. */
+#panel-html .field.card.html-full {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  margin: 0;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: var(--bg) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.html-full .preview-frame { flex: 1 1 0; min-height: 0; }

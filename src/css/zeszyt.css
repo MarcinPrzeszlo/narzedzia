@@ -1,0 +1,320 @@
+/* ---------- styl „zeszyt” (jasny) / „tablica szkolna” (ciemny) ----------
+   Nakładka na resztę, działa przy <html data-style="zeszyt">.
+   Jasny: kartka, atrament, czerwony margines, żółty zakreślacz.
+   Ciemny: zielona tablica, kreda, żółta i różowa kreda.
+   Wybrana zakładka jest „zakreślona”, a główna akcja ma żółte tło zakreślacza.
+   Ramki mają tylko miejsca pracy (pola, wynik); reszta stoi wprost na kartce.
+   Przyciski nigdy nie są przezroczyste. */
+
+:root[data-style="zeszyt"] {
+  --paper: #eef2f7;
+  --ink: #1d2b5a;
+  --pencil: #3f4c66;
+  --margin-line: #d23b3b;
+  --marker: #ffe45c;
+  --marker-strong: #f5d22a;
+  --marker-dark: #c9a800;
+
+  --bg: var(--paper);
+  --surface: #ffffff;
+  --surface-alt: #ffffff;
+  --border: #8796b0;
+  --text: var(--ink);
+  --text-muted: var(--pencil);
+  --accent: var(--ink);
+  --accent-hover: #0f1a3d;
+  --accent-contrast: #ffffff;
+  --danger-text: #b42323;
+  --warning-bg: #fff7c7;
+  --warning-border: #e6cd4c;
+  --warning-text: #5b4600;
+  --added-bg: #d3f0dc;
+  --added-bg-strong: #92d8a8;
+  --added-text: #17532f;
+  --added-border: #7cc794;
+  --removed-bg: #fadada;
+  --removed-bg-strong: #f0a2a2;
+  --removed-text: #8f1717;
+  --removed-border: #e58a8a;
+  --shadow: none;
+  --font: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+}
+
+:root[data-style="zeszyt"][data-theme="dark"] {
+  /* Akcent (kreda) jest żółty jak trafienia wyszukiwania: trafienia bledsze, wybrany wiersz mocniejszy. */
+  --find-bg: color-mix(in srgb, #f2b400 9%, transparent);
+  --find-current-bg: color-mix(in srgb, #f2b400 45%, transparent);
+  --ct-current-bg: color-mix(in srgb, var(--accent) 34%, transparent);
+  --paper: #213029;
+  --ink: #eceee8;
+  --pencil: #9fb0a6;
+  --margin-line: #eceee8;
+  --marker: #f2d96b;
+  --marker-strong: #f7e48f;
+
+  --surface: #1b2822;
+  --surface-alt: #1b2822;
+  --border: #4b5e55;
+  --accent: #f2d96b;
+  --accent-hover: #f7e48f;
+  --accent-contrast: #213029;
+  --danger-text: #f29ba6;
+  --warning-bg: #3b3a22;
+  --warning-border: #8a7c34;
+  --warning-text: #f2d96b;
+  --added-bg: #2c4a37;
+  --added-bg-strong: #3f7353;
+  --added-text: #b3e8bf;
+  --added-border: #4f8a63;
+  --removed-bg: #4a2d33;
+  --removed-bg-strong: #7a3f4a;
+  --removed-text: #f6b7c0;
+  --removed-border: #8c4b56;
+}
+
+/* ---------- kartka ---------- */
+
+:root[data-style="zeszyt"] body {
+  font-family: var(--font);
+  background: var(--paper);
+}
+
+/* Czerwony margines wzdłuż narzędzia; treść stoi na prawo od niego. */
+:root[data-style="zeszyt"] [role="tabpanel"] {
+  position: relative;
+  padding-left: 28px;
+}
+
+:root[data-style="zeszyt"] [role="tabpanel"]::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  left: 0;
+  /* Kreska jako obramowanie, nie tło: grubość obramowania przeglądarka zaokrągla zawsze tak samo,
+     a tło na ułamkowej pozycji (wyśrodkowane panele Haseł i Numerów) wychodziło cieńsze. */
+  border-left: 2px solid var(--margin-line);
+  opacity: 0.75;
+}
+
+/* Na tablicy zamiast marginesu: wyraźna, ciągła kreska kredy — złamana biel, nie czysta. */
+:root[data-style="zeszyt"][data-theme="dark"] [role="tabpanel"]::before {
+  opacity: 1;
+  border-left-color: #c9cfc4;
+}
+
+:root[data-style="zeszyt"] h1,
+:root[data-style="zeszyt"] .panel-head h2,
+:root[data-style="zeszyt"] .section-title {
+  letter-spacing: -0.015em;
+}
+
+:root[data-style="zeszyt"] textarea,
+:root[data-style="zeszyt"] input.mono,
+:root[data-style="zeszyt"] .ln-gutter,
+:root[data-style="zeszyt"] .diff-output,
+:root[data-style="zeszyt"] .code-tree,
+:root[data-style="zeszyt"] code {
+  font-family: var(--mono);
+}
+
+/* ---------- mniej ramek: karty znikają, zostają miejsca pracy ---------- */
+
+:root[data-style="zeszyt"] .card {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+}
+
+:root[data-style="zeszyt"] .options.card,
+:root[data-style="zeszyt"] .field.card,
+:root[data-style="zeszyt"] .hash-card.card {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Wynik porównania i tabela kolumn to „wklejona kartka” — białe tło nad tłem strony. */
+:root[data-style="zeszyt"] #resultsSection,
+:root[data-style="zeszyt"] .cols-wrap,
+:root[data-style="zeszyt"] .ct-nodes-list,
+:root[data-style="zeszyt"] .diff-nav {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+:root[data-style="zeszyt"] .diff-nav { box-shadow: 0 2px 0 var(--border); }
+
+:root[data-style="zeszyt"] textarea,
+:root[data-style="zeszyt"] .ln-wrap,
+:root[data-style="zeszyt"] input[type="text"],
+:root[data-style="zeszyt"] input[type="number"],
+:root[data-style="zeszyt"] select {
+  border-radius: 3px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* Pole z numerami linii: tło ma opakowanie, pole jest przezroczyste — inaczej zakryłoby
+   warstwę z podświetleniem trafień wyszukiwania w formaterze (js/formater.js). */
+:root[data-style="zeszyt"] .ln-wrap > textarea { background: transparent; }
+
+/* Drzewo formatera: kolumna numerów z kreską marginesu, jak przy polach tekstowych. */
+:root[data-style="zeszyt"] .code-tree {
+  border-radius: 3px;
+  border-color: var(--border);
+  --ct-bg: var(--surface);
+  --ct-gutter-bg: var(--surface);
+  --ct-gutter-line: color-mix(in srgb, var(--margin-line) 45%, transparent);
+  --ct-gutter-line-w: 2px;
+}
+
+:root[data-style="zeszyt"][data-theme="dark"] .code-tree {
+  --ct-gutter-line: rgba(201, 207, 196, 0.55);
+  --ct-gutter-line-w: 1px;
+}
+
+:root[data-style="zeszyt"] .ln-gutter {
+  background: transparent;
+}
+
+:root[data-style="zeszyt"] .ln-gutter {
+  border-right: 2px solid var(--margin-line);
+  border-right-color: color-mix(in srgb, var(--margin-line) 45%, transparent);
+}
+
+/* Na tablicy linia przy numerach linii w tym samym odcieniu kredy, tylko cieńsza niż margines. */
+:root[data-style="zeszyt"][data-theme="dark"] .ln-gutter {
+  border-right: 1px solid rgba(201, 207, 196, 0.55);
+}
+
+:root[data-style="zeszyt"] .stat {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+}
+
+:root[data-style="zeszyt"] .warning,
+:root[data-style="zeszyt"] .pw-group { border-radius: 3px; }
+
+/* Strzałka przy „Ustaw dla wszystkich kolumn” jest zbędna — pola stoją w tym samym wierszu. */
+:root[data-style="zeszyt"] .cols-table .bulk-label::after { content: none; }
+:root[data-style="zeszyt"] .cols-table tr.bulk-row td { background: transparent; }
+
+/* ---------- zakreślacz ---------- */
+
+:root[data-style="zeszyt"] .tabs {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-style="zeszyt"] .tabs button {
+  position: relative;
+  isolation: isolate;
+  color: var(--pencil);
+  border-radius: 0;
+  font-weight: 600;
+}
+
+:root[data-style="zeszyt"] .tabs button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+:root[data-style="zeszyt"] .tabs button[aria-selected="true"] {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* Pociągnięcie zakreślacza pod aktywną zakładką: lekko krzywe, z nierównymi końcami. */
+:root[data-style="zeszyt"] .tabs button[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 6px;
+  right: 4px;
+  bottom: 6px;
+  height: 55%;
+  background: var(--marker);
+  border-radius: 3px 9px 4px 10px / 8px 3px 9px 4px;
+  transform: rotate(-1.4deg) skewX(-10deg);
+}
+
+/* Główna akcja („Porównaj”, „Generuj hasła”…) ma ten sam kształt co pozostałe przyciski,
+   tylko żółte tło zakreślacza. */
+:root[data-style="zeszyt"] button.primary {
+  background: var(--marker);
+  color: #1d2b5a;
+  border: 1px solid var(--marker-dark);
+  border-radius: 3px;
+}
+
+:root[data-style="zeszyt"] button.primary:hover {
+  background: var(--marker-strong);
+  border-color: #1d2b5a;
+}
+
+/* Na tablicy wybrana zakładka ma kreskę żółtej kredy pod tekstem. */
+:root[data-style="zeszyt"][data-theme="dark"] .tabs button[aria-selected="true"] { color: var(--marker); }
+
+:root[data-style="zeszyt"][data-theme="dark"] .tabs button[aria-selected="true"]::before {
+  height: 3px;
+  bottom: 4px;
+  opacity: 0.85;
+}
+
+:root[data-style="zeszyt"][data-theme="dark"] button.primary {
+  color: var(--accent-contrast);
+  border-color: var(--marker);
+}
+
+:root[data-style="zeszyt"][data-theme="dark"] button.primary:hover { border-color: var(--marker-strong); }
+
+/* ---------- zwykłe przyciski: pełne tło i kontur jak narysowany ołówkiem ---------- */
+
+:root[data-style="zeszyt"] button.secondary,
+:root[data-style="zeszyt"] .btn-mini {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+:root[data-style="zeszyt"] button.secondary:hover,
+:root[data-style="zeszyt"] .btn-mini:hover {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+/* Wybrany widok wyniku (Tekst | Drzewo) — zakreślaczem, jak główny przycisk. */
+:root[data-style="zeszyt"] .seg .btn-mini[aria-pressed="true"] {
+  background: var(--marker);
+  color: #1d2b5a;
+  border-color: var(--marker-dark);
+}
+
+:root[data-style="zeszyt"][data-theme="dark"] .seg .btn-mini[aria-pressed="true"] {
+  color: var(--accent-contrast);
+  border-color: var(--marker);
+}
+
+/* ---------- fokus i drobne kontrolki ---------- */
+
+:root[data-style="zeszyt"] textarea:focus,
+:root[data-style="zeszyt"] select:focus,
+:root[data-style="zeszyt"] input:focus,
+:root[data-style="zeszyt"] button:focus-visible,
+:root[data-style="zeszyt"] .ln-wrap:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+:root[data-style="zeszyt"] input[type="checkbox"] { accent-color: var(--ink); }
+:root[data-style="zeszyt"][data-theme="dark"] input[type="checkbox"] { accent-color: var(--marker); }
+
+:root[data-style="zeszyt"] .dropdown-menu {
+  background: var(--surface);
+  border-radius: 3px;
+}

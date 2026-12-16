@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSL Tools</title>
+<!-- Ikona karty: niebieski młotek i klucz (#4895c4, jak ikona Baseline) z czarnym obrysem, tło przezroczyste; źródło w favicon.svg. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 xmlns:xlink=%22http://www.w3.org/1999/xlink%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3Cg id=%22w%22 transform=%22rotate(45 32 32)%22%3E%3Cpath d=%22M27 2A13 13 0 1 0 37 2V15H27Z%22/%3E%3Crect x=%2227.5%22 y=%2222%22 width=%229%22 height=%2240%22 rx=%224.5%22/%3E%3C/g%3E%3Cg id=%22h%22 transform=%22rotate(-45 32 32)%22%3E%3Crect x=%2228.5%22 y=%2216%22 width=%227%22 height=%2246%22 rx=%223.5%22/%3E%3Crect x=%2215%22 y=%224%22 width=%2234%22 height=%2214%22 rx=%223%22/%3E%3C/g%3E%3C/defs%3E%3Cg transform=%22translate(32 32) scale(.94) translate(-32 -32)%22 stroke-linejoin=%22round%22%3E%3Cuse xlink:href=%22%23w%22 fill=%22%23000%22 stroke=%22%23000%22 stroke-width=%224.5%22/%3E%3Cuse xlink:href=%22%23w%22 fill=%22%234895c4%22/%3E%3Cuse xlink:href=%22%23h%22 fill=%22%23000%22 stroke=%22%23000%22 stroke-width=%224.5%22/%3E%3Cuse xlink:href=%22%23h%22 fill=%22%234895c4%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" referrerpolicy="no-referrer">
+<script>
+  // Motyw i styl ustawiane przed renderowaniem, żeby strona nie mignęła w innym wyglądzie.
+  (function () {
+    let theme = null, style = null;
+    try {
+      theme = localStorage.getItem("narzedzia:theme") || localStorage.getItem("porownywacz-tekstow:theme");
+      style = localStorage.getItem("narzedzia:style");
+    } catch (e) {}
+    if (theme !== "light" && theme !== "dark") {
+      theme = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", theme);
+    if (style === "prosty" || style === "zeszyt") document.documentElement.setAttribute("data-style", style);
+  })();
+</script>
+<link rel="stylesheet" href="css/wspolne.css">
+<link rel="stylesheet" href="css/porownywacz.css">
+<link rel="stylesheet" href="css/podglad-html.css">
+<link rel="stylesheet" href="css/formater.css">
+<link rel="stylesheet" href="css/kodowanie.css">
+<link rel="stylesheet" href="css/csv-sql.css">
+<link rel="stylesheet" href="css/generatory.css">
+<link rel="stylesheet" href="css/prosty.css">
+<link rel="stylesheet" href="css/zeszyt.css">
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="update-banner" id="updateBanner" role="status" hidden>
+    <span>Dostępna nowa wersja narzędzi: <strong data-version></strong></span>
+    <a class="btn-mini" data-download href="#">Pobierz</a>
+    <a class="btn-mini" data-page href="#" target="_blank" rel="noopener">Strona wydania</a>
+    <details data-notes><summary>Co nowego</summary><pre></pre></details>
+    <span class="update-banner-actions">
+      <button type="button" class="btn-mini" data-skip>Pomiń tę wersję</button>
+      <button type="button" class="btn-mini" data-close aria-label="Zamknij">✕</button>
+    </span>
+  </div>
+  <header class="header-top">
+    <h1><img class="logo" id="logo" alt="">Narzędzia</h1>
+    <nav class="tabs" role="tablist" aria-label="Wybór narzędzia">
+      <button type="button" role="tab" id="tab-porownywacz" aria-controls="panel-porownywacz" data-tool="porownywacz">Porównywarka</button>
+      <button type="button" role="tab" id="tab-html" aria-controls="panel-html" data-tool="html">Podgląd</button>
+      <button type="button" role="tab" id="tab-formater" aria-controls="panel-formater" data-tool="formater">Formater</button>
+      <button type="button" role="tab" id="tab-csv" aria-controls="panel-csv" data-tool="csv">CSV → SQL</button>
+      <button type="button" role="tab" id="tab-numery" aria-controls="panel-numery" data-tool="numery">Numery</button>
+      <button type="button" role="tab" id="tab-hasla" aria-controls="panel-hasla" data-tool="hasla">Hasła</button>
+      <button type="button" role="tab" id="tab-kodowanie" aria-controls="panel-kodowanie" data-tool="kodowanie">Kodowanie</button>
+    </nav>
+    <div class="header-controls">
+      <button type="button" id="styleToggle" class="btn-mini">✨ slop</button>
+      <button type="button" id="themeToggle" class="btn-mini">☀️ jasny</button>
+    </div>
+  </header>
+
+  <!-- ================= Porównywacz tekstów ================= -->
+  <section role="tabpanel" id="panel-porownywacz" aria-labelledby="tab-porownywacz" hidden>
+    <div class="panel-head">
+      <h2>Porównywarka tekstów</h2>
+      <p>Narzędzie znajduje różnice w tekście zależnie od wybranego trybu porównania. Skrót Ctrl+Enter wyzwala porównanie.</p>
+    </div>
+
+    <div class="options card">
+      <div class="opt-mode">
+        <label for="cmpType">Typ danych</label>
+        <select id="cmpType">
+          <option value="text" selected>Tekst</option>
+          <option value="xml">XML</option>
+        </select>
+      </div>
+      <div class="opt-mode">
+        <label for="mode">Tryb porównania</label>
+        <select id="mode">
+          <option value="line" selected>Linie</option>
+          <option value="line-side">Linie (obok siebie)</option>
+          <option value="word">Słowa</option>
+          <option value="char">Znaki</option>
+        </select>
+      </div>
+      <label class="checkbox" data-cmp="text"><input type="checkbox" id="ignoreCase"> Ignoruj wielkość liter</label>
+      <label class="checkbox" data-cmp="text"><input type="checkbox" id="ignoreWhitespace" checked> Ignoruj wielokrotne spacje</label>
+      <label class="checkbox" data-cmp="text"><input type="checkbox" id="trimLines" checked> Przytnij spacje na końcach linii</label>
+      <label class="checkbox" data-cmp="xml" hidden title="Dotyczy przycisku „Normalizuj XML”."><input type="checkbox" id="xmlDropComments"> Usuń komentarze</label>
+      <label class="checkbox" title="Przewinięcie jednego tekstu przewija drugi do tej samej linii."><input type="checkbox" class="sync-scroll-toggle" id="syncScroll"> Przewijaj razem</label>
+      <label class="checkbox" data-cmp="xml" hidden title="Dotyczy przycisku „Normalizuj XML”. Usuwa np. &lt;?xml-stylesheet …?&gt; (deklaracja &lt;?xml?&gt; jest usuwana zawsze)."><input type="checkbox" id="xmlDropPIs"> Usuń instrukcje przetwarzania</label>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="compareBtn">Porównaj</button>
+      <button class="secondary" id="swapBtn">Zamień miejscami</button>
+      <button class="secondary" id="clearBtn">Wyczyść</button>
+      <button class="secondary" id="xmlFormatBtn" data-cmp="xml" hidden title="Formatuje oba pola z wcięciami. Nic poza wcięciami się nie zmienia.">Formatuj XML</button>
+      <button class="secondary" id="xmlNormalizeBtn" data-cmp="xml" hidden title="Ujednolica zapis obu pól bez zmiany danych: wcięcia, prefiksy według namespace (wspólne dla obu pól), kolejność atrybutów, deklaracje namespace, CDATA, encje. Wartości elementów i atrybutów zostają bez zmian.">Normalizuj XML</button>
+    </div>
+
+    <div class="error" id="tcError" aria-live="polite" hidden></div>
+    <div class="note xml-summary" id="tcXmlSummary" hidden></div>
+
+    <div class="grid-inputs">
+      <div class="field card">
+        <div class="field-head">
+          <label for="text1">Tekst 1</label>
+          <div class="dropdown">
+            <button type="button" class="btn-mini dropdown-toggle" popovertarget="menuText1" style="anchor-name: --menu-text1">Edytuj tekst ▾</button>
+            <div class="dropdown-menu" id="menuText1" data-menu-for="text1" popover style="position-anchor: --menu-text1">
+              <button type="button" data-action="lowercase">Zamień na małe litery</button>
+              <button type="button" data-action="sortLines">Sortuj linie</button>
+              <button type="button" data-action="linebreaksToSpaces">Zamień podziały linii na spacje</button>
+              <button type="button" data-action="removeExcessWhitespace">Usuń nadmiarowe białe znaki</button>
+            </div>
+          </div>
+          <button type="button" class="btn-mini copy-text" data-copy="text1">Kopiuj</button>
+          <span class="meta" id="meta1"></span>
+        </div>
+        <textarea id="text1" data-line-numbers data-file-drop data-file-accept=".txt,.sql,.xml,.json,.csv,.log,.html,.htm,.md,.js,.css,.config,.ini,.yaml,.yml" data-file-error="tcError" spellcheck="false" placeholder="Wklej pierwszy tekst albo przeciągnij tu plik..."></textarea>
+      </div>
+      <div class="field card">
+        <div class="field-head">
+          <label for="text2">Tekst 2</label>
+          <div class="dropdown">
+            <button type="button" class="btn-mini dropdown-toggle" popovertarget="menuText2" style="anchor-name: --menu-text2">Edytuj tekst ▾</button>
+            <div class="dropdown-menu" id="menuText2" data-menu-for="text2" popover style="position-anchor: --menu-text2">
+              <button type="button" data-action="lowercase">Zamień na małe litery</button>
+              <button type="button" data-action="sortLines">Sortuj linie</button>
+              <button type="button" data-action="linebreaksToSpaces">Zamień podziały linii na spacje</button>
+              <button type="button" data-action="removeExcessWhitespace">Usuń nadmiarowe białe znaki</button>
+            </div>
+          </div>
+          <button type="button" class="btn-mini copy-text" data-copy="text2">Kopiuj</button>
+          <span class="meta" id="meta2"></span>
+        </div>
+        <textarea id="text2" data-line-numbers data-file-drop data-file-accept=".txt,.sql,.xml,.json,.csv,.log,.html,.htm,.md,.js,.css,.config,.ini,.yaml,.yml" data-file-error="tcError" spellcheck="false" placeholder="Wklej drugi tekst albo przeciągnij tu plik..."></textarea>
+      </div>
+    </div>
+
+    <section class="card" id="resultsSection" hidden>
+      <div class="results-bar">
+        <div class="stats" id="stats"></div>
+        <div class="legend">
+          <span><span class="swatch removed"></span> usunięte (tylko w tekście 1)</span>
+          <span><span class="swatch added"></span> dodane (tylko w tekście 2)</span>
+        </div>
+        <label class="checkbox only-diffs-toggle"><input type="checkbox" id="onlyDiffs"> Pokaż tylko różnice</label>
+      </div>
+      <div class="diff-output" id="diffOutput"></div>
+
+      <!-- Nawigacja po różnicach — przyklejona do prawego dolnego rogu ekranu. -->
+      <!-- Kolejność jak w formaterze: początek / koniec | lista różnic, pozycja „k / n” (stała szerokość,
+           nie przesuwa przycisków), wyłącz podświetlenie | poprzednia / następna. -->
+      <div class="diff-nav card" id="diffNav" hidden>
+        <button type="button" class="btn-mini" id="diffTop" aria-label="Na początek wyniku" title="Przejdź na początek wyniku porównania"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10M8 13.5V5.5M4.5 9 8 5.5 11.5 9"/></svg></button>
+        <button type="button" class="btn-mini" id="diffBottom" aria-label="Na koniec wyniku" title="Przejdź na koniec wyniku porównania"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13.5h10M8 2.5v8M4.5 7 8 10.5 11.5 7"/></svg></button>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <select id="diffList" aria-label="Lista różnic"></select>
+        <span class="diff-nav-pos" id="diffPos"></span>
+        <button type="button" class="btn-mini" id="diffClear" aria-label="Wyłącz podświetlenie różnicy" title="Wyłącz podświetlenie różnicy (pozycja zostaje — poprzednia / następna idą dalej od niej)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-mini" id="diffPrev" aria-label="Poprzednia różnica" title="Poprzednia różnica"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6l4 4"/></svg></button>
+        <button type="button" class="btn-mini" id="diffNext" aria-label="Następna różnica" title="Następna różnica"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      </div>
+    </section>
+  </section>
+
+  <!-- ================= Generator haseł ================= -->
+  <section role="tabpanel" id="panel-hasla" aria-labelledby="tab-hasla" hidden>
+    <div class="panel-head">
+      <h2 title="by Żan Klod Wan Dam EJ AJ">Generator haseł</h2>
+      <p>Losowanie jest bezpieczne kryptograficznie, sąsiednie znaki nigdy się nie powtarzają.</p>
+    </div>
+
+    <div class="pw-run">
+      <button class="primary" id="pwGenerateBtn" title="Losuje nowe hasła; po zmianie ustawień losują się same">Generuj hasła</button>
+      <button class="secondary" id="pwCopyAllBtn">Kopiuj wszystkie</button>
+      <label class="pw-field">Liczba haseł
+        <input id="pwCount" class="num" type="number" value="20" min="1" max="100">
+      </label>
+    </div>
+
+    <!-- Ustawienia w kontenerach: nagłówek grupy, pod nim pola z krótkimi etykietami. -->
+    <div class="pw-form">
+      <div class="pw-group" role="group" aria-labelledby="pwGroupLength">
+        <div class="pw-group-title" id="pwGroupLength">Długość</div>
+        <div class="pw-fields">
+          <label class="pw-field">Liczba znaków
+            <input id="pwLength" class="num" type="number" value="16" min="4">
+          </label>
+          <label class="pw-field">Losowo ±
+            <input id="pwLengthVariation" class="num" type="number" value="1" min="0">
+          </label>
+        </div>
+      </div>
+
+      <div class="pw-group" role="group" aria-labelledby="pwGroupLetters">
+        <div class="pw-group-title" id="pwGroupLetters">Litery</div>
+        <div class="pw-fields">
+          <label class="pw-field">Wielkość
+            <select id="pwCaseMode">
+              <option value="mix" selected>miks małych i dużych</option>
+              <option value="lower">tylko małe</option>
+              <option value="upper">tylko duże</option>
+            </select>
+          </label>
+          <label class="pw-field">Wyklucz znaki
+            <input id="pwExcludedChars" type="text" class="mono pw-exclude" placeholder="np. @#$">
+          </label>
+        </div>
+        <label class="checkbox"><input id="pwSkipAmbiguous" type="checkbox" checked> Pomijaj podobne znaki (0 O o I l 1)</label>
+      </div>
+
+      <div class="pw-group" role="group" aria-labelledby="pwGroupDigits">
+        <label class="pw-group-title checkbox" id="pwGroupDigits"><input id="pwUseDigits" type="checkbox" checked> Cyfry</label>
+        <div class="pw-fields" id="pwDigitFields">
+          <label class="pw-field">Od
+            <input id="pwDigitMin" class="num" type="number" value="1" min="0">
+          </label>
+          <label class="pw-field">Do
+            <input id="pwDigitMax" class="num" type="number" value="3" min="0">
+          </label>
+        </div>
+      </div>
+
+      <div class="pw-group" role="group" aria-labelledby="pwGroupSpecials">
+        <label class="pw-group-title checkbox" id="pwGroupSpecials"><input id="pwUseSpecials" type="checkbox" checked> Znaki specjalne</label>
+        <div class="pw-rows" id="pwSpecialFields">
+          <div class="pw-fields">
+            <label class="pw-field">Od
+              <input id="pwSpecialMin" class="num" type="number" value="1" min="0">
+            </label>
+            <label class="pw-field">Do
+              <input id="pwSpecialMax" class="num" type="number" value="3" min="0">
+            </label>
+          </div>
+          <div class="pw-fields">
+            <label class="pw-field">Zestaw
+              <select id="pwSpecialSet"></select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="error" id="pwError" aria-live="polite"></div>
+
+    <div class="pw-results" id="pwResults" hidden></div>
+  </section>
+
+  <!-- ================= Generator numerów testowych ================= -->
+  <section role="tabpanel" id="panel-numery" aria-labelledby="tab-numery" hidden>
+    <div class="panel-head">
+      <h2>Generator numerów testowych</h2>
+      <p>Wszystkie numery są losowe i mają poprawne sumy kontrolne, więc przechodzą walidację formularzy. Nie odpowiadają realnym osobom, firmom ani rachunkom.</p>
+    </div>
+
+    <div id="storageWarning" class="warning" hidden>
+      Przeglądarka nie pozwala zapisywać danych na tej stronie, więc historia nie będzie trwała. Pobierz plik na dysk i otwórz go lokalnie, albo wyjdź z trybu prywatnego.
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="tnRegenAllBtn">Losuj wszystko</button>
+      <button class="secondary" id="tnCopyAllBtn">Kopiuj wszystko</button>
+    </div>
+
+    <div class="error" id="tnError" aria-live="polite"></div>
+
+    <div class="card" id="fields" style="margin-bottom: 16px;"></div>
+
+    <!-- Nagłówek historii z grupą operacji na całej historii; zapis zestawu jest niżej, przy tytule. -->
+    <div class="history-head">
+      <h3 class="section-title">Historia</h3>
+      <div class="history-tools" role="group" aria-label="Operacje na historii">
+        <button class="btn-mini" id="tnImportBtn" title="Wczytuje historię z pliku JSON">Wczytaj</button>
+        <button class="btn-mini" id="tnExportBtn" title="Pobiera historię jako plik JSON">Eksportuj</button>
+        <button class="btn-mini danger-link" id="tnClearHistoryBtn" title="Usuwa wszystkie zapisane zestawy">Wyczyść</button>
+      </div>
+    </div>
+
+    <div class="card history-form">
+      <div class="control">
+        <label for="entryTitle">Tytuł zestawu</label>
+        <div class="history-save">
+          <input id="entryTitle" type="text" placeholder="np. Test rejestracji kontrahenta">
+          <button class="primary" id="tnSaveBtn">Zapisz zestaw</button>
+        </div>
+      </div>
+      <input id="importFile" type="file" accept="application/json" hidden>
+    </div>
+
+    <div id="history"></div>
+
+    <p class="footer-note">
+      W numerach IBAN poprawna jest suma kontrolna mod 97 z pozycji 3–4, czyli ta, którą sprawdza większość walidatorów. Dla Polski, Belgii i Norwegii zgadzają się także krajowe cyfry kontrolne wewnątrz numeru; dla pozostałych państw (m.in. Francji, Hiszpanii, Włoch, Portugalii) wewnętrzny klucz krajowy jest losowy, więc bardzo restrykcyjny walidator może go odrzucić. Numery VAT UE mają sumy kontrolne zgodne z regułami danego kraju, ale nie istnieją w bazie VIES.
+      Suma kontrolna VIN liczona jest na pozycji 9 wg standardu ISO 3779 / NHTSA. Część pojazdów z rynku europejskiego nie ma poprawnej cyfry kontrolnej, a niektóre walidatory jej nie sprawdzają. Numer paszportu używa schematu wagowego takiego jak numer dowodu osobistego. Numery kart są zgodne z algorytmem Luhna na testowych prefiksach BIN.
+    </p>
+  </section>
+
+  <!-- ================= Podgląd HTML ================= -->
+  <section role="tabpanel" id="panel-html" aria-labelledby="tab-html" hidden>
+    <div class="panel-head">
+      <h2>Podgląd HTML i Markdown</h2>
+      <p>Wklej kod HTML albo tekst Markdown i wybierz typ, żeby wyrenderować podgląd. Skrót Ctrl+Enter odświeża podgląd i formatuje.</p>
+    </div>
+
+    <div class="options card">
+      <div class="opt-mode">
+        <label for="htmlType">Typ</label>
+        <select id="htmlType">
+          <option value="html" selected>HTML</option>
+          <option value="md">Markdown</option>
+        </select>
+      </div>
+      <div class="opt-mode" data-type="md">
+        <label for="htmlMdTheme">Motyw podglądu</label>
+        <select id="htmlMdTheme" title="Kolory podglądu Markdown (i dokumentu otwieranego w nowej karcie).">
+          <option value="auto" selected>Jak aplikacja</option>
+          <option value="light">Jasny</option>
+          <option value="dark">Ciemny</option>
+        </select>
+      </div>
+      <!-- data-type: opcja tylko dla jednego typu (ukrywana dla drugiego, js/podglad-html.js). -->
+      <div class="opt-mode" data-type="html">
+        <label for="htmlPrintWidth">Szerokość linii</label>
+        <select id="htmlPrintWidth">
+          <option value="80">80</option>
+          <option value="100">100</option>
+          <option value="120" selected>120</option>
+          <option value="160">160</option>
+        </select>
+      </div>
+      <div class="opt-mode">
+        <label for="htmlTabWidth">Wcięcie</label>
+        <select id="htmlTabWidth">
+          <option value="2">2 spacje</option>
+          <option value="4">4 spacje</option>
+          <option value="tab" selected>Tabulator</option>
+        </select>
+      </div>
+      <div class="opt-mode" data-type="html">
+        <label for="htmlWrap">Otoczka</label>
+        <select id="htmlWrap" title="Dla wklejonych fragmentów (bez &lt;!doctype&gt; i &lt;html&gt;) podgląd i nowa karta dokładają pełną strukturę dokumentu. Kod w polu się nie zmienia. Kod z własnym &lt;!doctype&gt; albo &lt;html&gt; jest pokazywany tak, jak jest.">
+          <option value="html5" selected>Strona HTML5</option>
+          <option value="email">E-mail</option>
+          <option value="baseline" title="Style, które Baseline dokleja przy wydruku do PDF: Print.css (np. tabele .recordset). Jak w silniku PDF Baseline, display: flex / grid jest pomijane (np. komórki tabeli z flex zostają zwykłymi komórkami). Dotyczy też kodu z własnym &lt;!doctype&gt;.">Baseline PDF</option>
+          <option value="none">Bez otoczki</option>
+        </select>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="htmlAutoRefresh" checked> Odświeżaj podgląd podczas pisania</label>
+      <label class="checkbox" data-type="md" title="Przewinięcie tekstu przewija podgląd do tego samego miejsca i odwrotnie (według akapitów, nagłówków, tabel…)."><input type="checkbox" id="htmlSyncScroll" checked> Przewijaj razem</label>
+      <label class="checkbox" data-type="html" title="Dotyczy podglądu i przycisku „Otwórz w nowej karcie”.&#10;Wyłączone: widać sam HTML i CSS, żaden &lt;script&gt; ani onclick się nie wykona.&#10;Włączone: skrypty z kodu działają, pojawia się pole „JS (z jQuery)” i konsola, także zewnętrzne &lt;script src&gt; (przy dostępie do internetu), a alert/confirm pokazują okienka.&#10;W podglądzie skrypt jest odizolowany: nie widzi tej strony, jej ustawień ani historii i nie zapisze danych w przeglądarce (localStorage zgłosi błąd).&#10;W nowej karcie skrypt działa jak na zwykłej stronie: zapisze dane w przeglądarce, ale ma też dostęp do danych zapisanych przez te narzędzia — włączaj tylko dla zaufanego kodu."><input type="checkbox" id="htmlAllowScripts" checked> Uruchamiaj skrypty</label>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="htmlFormatBtn">Formatuj</button>
+      <button class="secondary" id="htmlCopyBtn">Kopiuj kod</button>
+      <button class="secondary" id="htmlClearBtn">Wyczyść</button>
+      <button class="secondary" id="htmlRefreshBtn">Odśwież podgląd</button>
+      <button class="secondary" id="htmlWrapBtn" data-type="html" title="Wstawia do kodu pełną strukturę dokumentu wybraną na liście „Otoczka”. Ctrl+Z cofa.">Wstaw otoczkę</button>
+      <select id="htmlMdSnippet" data-type="md" aria-label="Kopiuj znacznik Markdown" title="Wybierz znacznik — wzór trafi do schowka, gotowy do wklejenia w tekst."></select>
+    </div>
+
+    <div class="error" id="htmlError" aria-live="polite"></div>
+
+    <div class="html-grid">
+      <div class="field card">
+        <div class="field-head">
+          <label for="htmlInput" id="htmlInputLabel">Wejście</label>
+          <button type="button" class="btn-mini" id="htmlSaveBtn" title="Zapisuje zawartość pola do pliku (.html albo .md). W Chrome i Edge okno zapisu zaczyna w „Pobranych”, a potem w ostatnio używanym folderze (także przy „Wczytaj plik…”).">Zapisz…</button>
+          <span class="meta" id="htmlMeta"></span>
+        </div>
+        <textarea id="htmlInput" data-line-numbers data-file-drop data-file-accept=".html,.htm,.md,.markdown,.txt" data-file-error="htmlError" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="Wklej kod HTML albo przeciągnij tu plik..."></textarea>
+      </div>
+      <div class="field card html-out-card">
+        <div class="field-head">
+          <label for="htmlPreview">Podgląd</label>
+          <button type="button" class="btn-mini" id="htmlFullBtn" title="Podgląd na cały ekran (Esc zamyka)">⤢ Pełny widok</button>
+          <button type="button" class="btn-mini" id="htmlOpenBtn">Otwórz w nowej karcie</button>
+          <span class="meta" id="htmlNote"></span>
+        </div>
+        <iframe id="htmlPreview" class="preview-frame" title="Podgląd HTML" sandbox=""></iframe>
+      </div>
+      <div class="field card" data-type="html" data-scripts>
+        <div class="field-head">
+          <label for="htmlJs" title="Kod uruchamiany w podglądzie po wczytaniu HTML, z jQuery 3.7.1 (jak w Baseline). Pole i konsola są widoczne przy włączonym „Uruchamiaj skrypty”. Ctrl+Enter uruchamia od nowa.">JS (z jQuery)</label>
+          <span class="meta" id="htmlJsMeta"></span>
+        </div>
+        <textarea id="htmlJs" data-line-numbers data-file-drop data-file-accept=".js,.txt" data-file-error="htmlError" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="Wklej kod JavaScript albo przeciągnij tu plik..."></textarea>
+      </div>
+      <div class="field card" data-type="html" data-scripts>
+        <div class="field-head">
+          <label id="htmlConsoleLabel">Konsola</label>
+          <button type="button" class="btn-mini" id="htmlConsoleClearBtn">Wyczyść</button>
+          <span class="meta" id="htmlConsoleMeta"></span>
+        </div>
+        <div id="htmlConsole" class="js-console" role="log" aria-labelledby="htmlConsoleLabel"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CSV → SQL ================= -->
+  <section role="tabpanel" id="panel-csv" aria-labelledby="tab-csv" hidden>
+    <div class="panel-head">
+      <h2>Konwersja CSV do SQL</h2>
+      <p>Na podstawie danych w formacie CSV oraz wybranych nazw i typów kolumn narzędzie generuje CREATE TABLE i INSERT-y lub MERGE dla SQL Server.</p>
+    </div>
+
+    <h3 class="section-title">1. Dane wejściowe</h3>
+
+    <div class="options card">
+      <div class="opt-mode">
+        <label for="csvSep">Separator</label>
+        <select id="csvSep">
+          <option value="auto" selected>Wykryj automatycznie</option>
+          <option value=",">Przecinek ,</option>
+          <option value=";">Średnik ;</option>
+          <option value="tab">Tabulator</option>
+          <option value="|">Pionowa kreska |</option>
+          <option value="custom">Inny…</option>
+        </select>
+        <input id="csvSepCustom" type="text" class="mono" maxlength="5" aria-label="Własny separator" hidden>
+      </div>
+      <div class="opt-mode">
+        <label for="csvQuote">Cudzysłów</label>
+        <select id="csvQuote">
+          <option value="&quot;" selected>"</option>
+          <option value="'">'</option>
+        </select>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="csvDequote" checked> Usuń otaczające cudzysłowy</label>
+      <label class="checkbox"><input type="checkbox" id="csvHeader" checked> Pierwszy wiersz zawiera nazwy kolumn</label>
+      <label class="checkbox"><input type="checkbox" id="csvTrim" checked> Przycinaj spacje w wartościach</label>
+      <label class="checkbox"><input type="checkbox" id="csvSkipEmpty" checked> Pomijaj puste wiersze</label>
+    </div>
+
+    <div class="field card" style="margin-bottom: 20px;">
+      <div class="field-head">
+        <label for="csvInput">Dane CSV</label>
+        <button type="button" class="btn-mini" id="csvFileBtn">Wczytaj plik…</button>
+        <select id="csvEncoding" aria-label="Kodowanie pliku" title="Automatycznie: UTF-8, UTF-16 albo Windows-1250 rozpoznawane z zawartości pliku. Ręczny wybór — gdy polskie znaki wczytały się źle; zmiana wczytuje plik ponownie." style="padding: 3px 8px; font-size: 12px;">
+          <option value="auto" selected>Kodowanie: automatycznie</option>
+          <option value="UTF-8">UTF-8</option>
+          <option value="windows-1250">Windows-1250</option>
+        </select>
+        <button type="button" class="btn-mini" id="csvClearBtn">Wyczyść</button>
+        <span class="meta" id="csvMeta"></span>
+      </div>
+      <input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+      <textarea id="csvInput" data-line-numbers spellcheck="false" placeholder="Wklej dane CSV albo przeciągnij tu plik..."></textarea>
+    </div>
+
+    <h3 class="section-title">2. Kolumny</h3>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-toolbar">
+        <span class="hint">Typy są wykrywane automatycznie z danych. Długość dla tekstu: liczba albo MAX.</span>
+      </div>
+      <div class="options">
+        <label class="checkbox"><input type="checkbox" id="csvIdentity"> Dodaj kolumnę IDENTITY</label>
+        <div class="opt-mode">
+          <label for="csvIdentityName">Nazwa</label>
+          <input id="csvIdentityName" type="text" value="" placeholder="Id" title="Puste = nazwa automatyczna: Id, albo ImportId, gdy w danych jest już kolumna Id">
+        </div>
+        <div class="opt-mode">
+          <label for="csvIdentityType">Typ</label>
+          <select id="csvIdentityType">
+            <option value="INT" selected>int</option>
+            <option value="BIGINT">bigint</option>
+          </select>
+        </div>
+        <div class="opt-mode">
+          <label for="csvIdentitySeed">Seed</label>
+          <input id="csvIdentitySeed" type="number" value="1">
+        </div>
+        <div class="opt-mode">
+          <label for="csvIdentityStep">Increment</label>
+          <input id="csvIdentityStep" type="number" value="1">
+        </div>
+      </div>
+      <div class="cols-wrap" id="csvColumns"></div>
+    </div>
+
+    <h3 class="section-title">3. Wynik</h3>
+
+    <div class="options card">
+      <div class="opt-mode">
+        <label for="csvMode">Tryb</label>
+        <select id="csvMode">
+          <option value="insert" selected>INSERT do nowej tabeli</option>
+          <option value="merge">MERGE do istniejącej tabeli</option>
+        </select>
+      </div>
+      <div class="opt-mode">
+        <label for="csvBatch">Wierszy na INSERT</label>
+        <input id="csvBatch" type="number" value="1000" min="1" max="1000">
+      </div>
+      <label class="checkbox"><input type="checkbox" id="csvNull" checked> Puste i „NULL” jako NULL</label>
+    </div>
+
+    <div class="options card" id="csvInsertOptions">
+      <span class="opt-title">Opcje INSERT</span>
+      <div class="opt-mode">
+        <label for="csvTableKind">Tabela</label>
+        <select id="csvTableKind">
+          <option value="dbo" selected>Stała (dbo.)</option>
+          <option value="temp">Tymczasowa (#)</option>
+          <option value="var">Zmienna tabelaryczna (@)</option>
+        </select>
+      </div>
+      <div class="opt-mode">
+        <label for="csvTableName">Nazwa</label>
+        <input id="csvTableName" type="text" value="Import">
+      </div>
+      <label class="checkbox"><input type="checkbox" id="csvCreate" checked> Dodaj CREATE TABLE / DECLARE</label>
+      <label class="checkbox"><input type="checkbox" id="csvDrop" checked> Dodaj usunięcie tabeli</label>
+    </div>
+
+    <div class="options card" id="csvMergeOptions" hidden>
+      <span class="opt-title">Opcje MERGE</span>
+      <div class="opt-mode">
+        <label for="csvMergeTarget">Tabela docelowa</label>
+        <input id="csvMergeTarget" type="text" value="dbo.Import" placeholder="dbo.Kontrahent">
+      </div>
+      <label class="checkbox"><input type="checkbox" id="csvMergeDropSrc" checked> Dodaj usunięcie #src</label>
+      <label class="checkbox"><input type="checkbox" id="csvMergeUpdate" checked> Aktualizuj istniejące wiersze</label>
+      <label class="checkbox"><input type="checkbox" id="csvMergeOnlyChanged" checked> Tylko gdy wartości się różnią</label>
+      <label class="checkbox"><input type="checkbox" id="csvMergeDelete"> Dodaj DELETE brakujących w źródle (zakomentowany)</label>
+      <label class="checkbox"><input type="checkbox" id="csvMergeOutput" checked> Dodaj OUTPUT $action</label>
+      <span class="hint full-row">Dane trafiają najpierw do <code>#src</code>, a potem MERGE do tabeli docelowej. Nazwy kolumn muszą odpowiadać kolumnom tabeli docelowej; klucz zaznaczasz w tabeli kolumn.</span>
+    </div>
+
+    <div class="error" id="csvError" aria-live="polite"></div>
+    <div class="warning" id="csvWarnings" hidden></div>
+
+    <section class="card">
+      <div class="stats" id="csvStats"></div>
+      <div class="output-body">
+        <div class="warning" id="csvOutputNote" hidden></div>
+        <textarea id="csvOutput" data-line-numbers readonly spellcheck="false" placeholder="Tu pojawi się skrypt SQL."></textarea>
+      </div>
+      <footer class="actions-row">
+        <div class="actions" style="margin-bottom: 0;">
+          <button class="primary" id="csvCopyBtn">Kopiuj do schowka</button>
+          <button class="secondary" id="csvDownloadBtn">Pobierz .txt</button>
+        </div>
+        <div class="note" id="csvCopyNote"></div>
+      </footer>
+    </section>
+  </section>
+
+  <!-- ================= Formater ================= -->
+  <section role="tabpanel" id="panel-formater" aria-labelledby="tab-formater" hidden>
+    <div class="panel-head">
+      <h2>Formater kodu</h2>
+      <p>Formatuje JSON, XML, SQL, JavaScript i HTML. Skrót Ctrl+Enter formatuje.</p>
+    </div>
+
+    <div class="options card">
+      <div class="opt-mode">
+        <label for="fmtLang">Język</label>
+        <select id="fmtLang">
+          <option value="auto" selected>Automatycznie</option>
+          <option value="json">JSON</option>
+          <option value="xml">XML</option>
+          <option value="sql">SQL</option>
+          <option value="js">JavaScript</option>
+          <option value="html">HTML</option>
+        </select>
+      </div>
+      <div class="opt-mode">
+        <label for="fmtIndent">Wcięcie</label>
+        <select id="fmtIndent">
+          <option value="2">2 spacje</option>
+          <option value="4">4 spacje</option>
+          <option value="tab" selected>Tabulator</option>
+        </select>
+      </div>
+      <div class="opt-mode" data-langs="js html">
+        <label for="fmtWidth">Szerokość linii</label>
+        <select id="fmtWidth">
+          <option value="80">80</option>
+          <option value="100">100</option>
+          <option value="120" selected>120</option>
+          <option value="160">160</option>
+        </select>
+      </div>
+      <div class="opt-mode" data-langs="sql">
+        <label for="fmtSqlCase">Słowa kluczowe</label>
+        <select id="fmtSqlCase">
+          <option value="upper" selected>WIELKIE</option>
+          <option value="lower">małe</option>
+          <option value="preserve">bez zmian</option>
+        </select>
+      </div>
+      <label class="checkbox" data-langs="xml" title="Dotyczy przycisku „Normalizuj”."><input type="checkbox" id="fmtXmlDropComments"> Usuń komentarze</label>
+      <label class="checkbox" data-langs="xml" title="Dotyczy przycisku „Normalizuj”. Usuwa np. &lt;?xml-stylesheet …?&gt; (deklaracja &lt;?xml?&gt; jest usuwana zawsze)."><input type="checkbox" id="fmtXmlDropPIs"> Usuń instrukcje przetwarzania</label>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="fmtFormatBtn">Formatuj</button>
+      <button class="secondary" id="fmtCopyBtn">Kopiuj wynik</button>
+      <button class="secondary" id="fmtClearBtn">Wyczyść</button>
+      <button class="secondary" id="fmtWezyrBtn" style="display: none" title="Wszystko w jednej linii">Wezyr Style</button>
+      <button class="secondary" id="fmtSwapBtn">Wynik → wejście</button>
+      <button class="secondary" id="fmtMinifyBtn" data-langs="json xml" title="Usuwa wcięcia, entery i zbędne spacje, zostawiając całość w jednej linii. Wartości, teksty i kolejność nie zmieniają się. Dostępne dla JSON i XML.">Minify</button>
+      <button class="secondary" id="fmtNormalizeBtn" data-langs="xml" title="Ujednolica zapis bez zmiany danych: wcięcia, prefiksy według namespace, kolejność atrybutów, deklaracje namespace, CDATA, encje. Wartości elementów i atrybutów zostają bez zmian.">Normalizuj</button>
+    </div>
+
+    <div class="error" id="fmtError" aria-live="polite"></div>
+    <div class="note xml-summary" id="fmtXmlSummary" hidden></div>
+
+    <div class="html-grid fmt-grid">
+      <div class="field card">
+        <div class="field-head">
+          <label for="fmtInput">Wejście</label>
+          <button type="button" class="btn-mini" id="fmtSaveBtn" title="Zapisuje wynik formatowania do pliku. W Chrome i Edge okno zapisu zaczyna w „Pobranych”, a potem w ostatnio używanym folderze (także przy „Wczytaj plik…”).">Zapisz wynik…</button>
+          <span class="meta" id="fmtInMeta"></span>
+        </div>
+        <textarea id="fmtInput" data-line-numbers data-file-drop data-file-accept=".json,.xml,.sql,.js,.mjs,.html,.htm,.css,.txt,.config,.xsd,.xsl,.xslt,.svg" data-file-error="fmtError" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" placeholder="Wklej kod albo przeciągnij tu plik..."></textarea>
+      </div>
+      <div class="field card fmt-out-card">
+        <div class="field-head">
+          <label for="fmtOutput">Wynik</label>
+          <button type="button" class="btn-mini" id="fmtFullBtn" title="Wynik na cały ekran (Esc zamyka)">⤢ Pełny widok</button>
+          <div class="seg" id="fmtViewSwitch" role="group" aria-label="Widok wyniku" hidden>
+            <button type="button" class="btn-mini" data-view="text" aria-pressed="false">Tekst</button>
+            <button type="button" class="btn-mini" data-view="tree" aria-pressed="true">Drzewo</button>
+          </div>
+          <span class="meta" id="fmtOutMeta"></span>
+        </div>
+        <div class="ct-toolbar" id="fmtTreeBar" hidden>
+          <button type="button" class="btn-mini" id="fmtTreeExpand">Rozwiń</button>
+          <button type="button" class="btn-mini" id="fmtTreeCollapse">Zwiń</button>
+          <span class="ct-level">Poziom:
+            <button type="button" class="btn-mini" data-level="1">1</button>
+            <button type="button" class="btn-mini" data-level="2">2</button>
+            <button type="button" class="btn-mini" data-level="3">3</button>
+          </span>
+          <button type="button" class="btn-mini ct-path-copy" id="fmtTreePathCopy" disabled>Kopiuj ścieżkę</button>
+          <code class="ct-path" id="fmtTreePath">Kliknij linię, żeby zobaczyć jej ścieżkę.</code>
+        </div>
+        <textarea id="fmtOutput" data-line-numbers readonly spellcheck="false" placeholder="Tu pojawi się wynik."></textarea>
+        <div class="code-tree" id="fmtTree" tabindex="0" aria-label="Wynik jako drzewo" hidden></div>
+
+        <!-- Nawigacja po wyniku — przyklejona do prawego dolnego rogu, jak w porównywarce. -->
+        <!-- Kolejność jak w porównywarce: początek / koniec | wyszukiwarka (licznik „k / n” w polu,
+             więc zmiana liczby nie przesuwa przycisków), wyczyść | poprzednie / następne. -->
+        <div class="diff-nav card ct-nav" id="fmtTreeNav" hidden>
+          <button type="button" class="btn-mini" id="fmtTreeTop" aria-label="Na początek wyniku" title="Przejdź na sam początek wyniku"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10M8 13.5V5.5M4.5 9 8 5.5 11.5 9"/></svg></button>
+          <button type="button" class="btn-mini" id="fmtTreeBottom" aria-label="Na koniec wyniku" title="Przejdź na sam koniec wyniku"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13.5h10M8 2.5v8M4.5 7 8 10.5 11.5 7"/></svg></button>
+          <span class="nav-sep" aria-hidden="true"></span>
+          <div class="ct-nodes">
+            <input type="text" id="fmtNodeFilter" placeholder="Szukaj węzła…" autocomplete="off" spellcheck="false" aria-label="Szukaj w wyniku" aria-controls="fmtNodeList" aria-expanded="false" aria-describedby="fmtFindPos">
+            <span class="find-pos" id="fmtFindPos" aria-live="polite"></span>
+            <div class="ct-nodes-list" id="fmtNodeList" role="listbox" hidden></div>
+          </div>
+          <button type="button" class="btn-mini" id="fmtFindClear" aria-label="Wyczyść wyszukiwanie" title="Wyczyść wyszukiwanie i zaznaczenie (Esc)" disabled><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+          <span class="nav-sep" aria-hidden="true"></span>
+          <button type="button" class="btn-mini" id="fmtFindPrev" aria-label="Poprzednie znalezione" title="Poprzednie znalezione (Shift+Enter)" disabled><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6l4 4"/></svg></button>
+          <button type="button" class="btn-mini" id="fmtFindNext" aria-label="Następne znalezione" title="Następne znalezione (Enter)" disabled><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Kodowanie i hash ================= -->
+  <section role="tabpanel" id="panel-kodowanie" aria-labelledby="tab-kodowanie" hidden>
+    <div class="panel-head">
+      <h2>Kodowanie i hash</h2>
+      <p>ASCII, Base64, Base64URL, encje HTML oraz skróty MD5 / SHA. Tekst jest zamieniany na bajty jako UTF-8.</p>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="encCopyBtn">Kopiuj wynik</button>
+      <button class="secondary" id="encSwapBtn">Wynik → wejście</button>
+      <button class="secondary" id="encClearBtn">Wyczyść</button>
+      <div class="enc-op">
+        <label for="encFormat">Operacja</label>
+        <div class="seg" id="encModeSwitch" role="group" aria-label="Kierunek">
+          <button type="button" class="btn-mini" data-mode="enc" aria-pressed="true">Koduj</button>
+          <button type="button" class="btn-mini" data-mode="dec" aria-pressed="false">Dekoduj</button>
+        </div>
+        <select id="encFormat">
+          <option value="ascii">ASCII (kody znaków)</option>
+          <option value="b64" selected>Base64</option>
+          <option value="b64url">Base64URL</option>
+          <option value="html">Encje HTML</option>
+        </select>
+        <span class="meta" id="encOpHint"></span>
+        <label class="checkbox" id="encNonAsciiWrap" hidden><input type="checkbox" id="encNonAscii"> Także znaki spoza ASCII (&amp;#261;)</label>
+      </div>
+    </div>
+
+    <div class="error" id="encError" aria-live="polite"></div>
+
+    <div class="html-grid enc-grid">
+      <div class="field card">
+        <div class="field-head">
+          <label for="encInput">Wejście</label>
+          <span class="meta" id="encMeta"></span>
+        </div>
+        <textarea id="encInput" data-line-numbers spellcheck="false" autocomplete="off" writingsuggestions="false" data-gramm="false" placeholder="Wpisz albo wklej tekst..."></textarea>
+      </div>
+      <div class="field card">
+        <div class="field-head">
+          <label for="encOutput">Wynik</label>
+          <span class="meta" id="encOutMeta"></span>
+        </div>
+        <textarea id="encOutput" data-line-numbers readonly spellcheck="false" placeholder="Tu pojawi się wynik."></textarea>
+      </div>
+    </div>
+
+    <section class="card hash-card">
+      <div class="field-head">
+        <label>Skróty (hash) wejścia</label>
+        <label class="checkbox"><input type="checkbox" id="hashUpper"> Wielkie litery</label>
+        <span class="meta">liczone z bajtów UTF-8 wejścia</span>
+      </div>
+      <div class="hash-list">
+        <span class="hash-name">MD5</span><button type="button" class="btn-mini" data-copy="hashMd5">Kopiuj</button><input id="hashMd5" type="text" class="mono" readonly aria-label="MD5">
+        <span class="hash-name">SHA-1</span><button type="button" class="btn-mini" data-copy="hashSha1">Kopiuj</button><input id="hashSha1" type="text" class="mono" readonly aria-label="SHA-1">
+        <span class="hash-name">SHA-256</span><button type="button" class="btn-mini" data-copy="hashSha256">Kopiuj</button><input id="hashSha256" type="text" class="mono" readonly aria-label="SHA-256">
+        <span class="hash-name">SHA-512</span><button type="button" class="btn-mini" data-copy="hashSha512">Kopiuj</button><input id="hashSha512" type="text" class="mono" readonly aria-label="SHA-512">
+      </div>
+    </section>
+  </section>
+</div>
+
+<script src="js/wspolne.js"></script>
+<script src="js/numery-linii.js"></script>
+<script src="js/plik-do-pola.js"></script>
+<script src="js/prettier.standalone.js"></script>
+<script src="js/prettier.html.js"></script>
+<script src="js/prettier.postcss.js"></script>
+<script src="js/prettier.babel.js"></script>
+<script src="js/prettier.estree.js"></script>
+<script src="js/prettier.markdown.js"></script>
+<script src="js/sql-formatter.min.js"></script>
+<script src="js/marked.min.js"></script>
+<script src="js/jquery.js"></script>
+<script src="js/wciecia.js"></script>
+<script src="js/zakladki.js"></script>
+<script src="js/xml.js"></script>
+<script src="js/porownywacz.js"></script>
+<script src="js/hasla.js"></script>
+<script src="js/numery.js"></script>
+<script src="js/podglad-html.js"></script>
+<script src="js/csv-sql.js"></script>
+<script src="js/tsql.js"></script>
+<script src="js/drzewo-kodu.js"></script>
+<script src="js/formater.js"></script>
+<script src="js/kodowanie.js"></script>
+<script src="js/aktualizacja.js"></script>
+
+</body>
+</html>

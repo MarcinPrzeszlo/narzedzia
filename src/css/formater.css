@@ -1,0 +1,331 @@
+/* ---------- formater ---------- */
+
+#fmtInput, #fmtOutput {
+  flex: 1 1 auto;
+  min-height: 60vh;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* Opcje i przyciski z data-langs widać tylko dla języków, w których coś zmieniają. */
+#panel-formater [data-langs][hidden] { display: none !important; }
+
+/* Ukryte opcje formatera (np. wybór dialektu SQL) — .opt-mode ma display: flex, który przebija hidden. */
+#panel-formater .opt-mode[hidden] { display: none; }
+
+/* ---------- widok wyniku: Tekst | Drzewo ---------- */
+
+/* Kolory składni — osobno dla jasnego i ciemnego motywu. */
+:root {
+  --tk-tag: #1f5fbf;
+  --tk-attr: #8a3ea8;
+  --tk-val: #1d7a3e;
+  --tk-num: #b35900;
+  --tk-lit: #b0247a;
+  --tk-com: var(--text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tk-tag: #7fb2ff;
+    --tk-attr: #d19cf0;
+    --tk-val: #86d7a0;
+    --tk-num: #f0a868;
+    --tk-lit: #f08cc4;
+  }
+}
+
+:root[data-theme="dark"] {
+  --tk-tag: #7fb2ff;
+  --tk-attr: #d19cf0;
+  --tk-val: #86d7a0;
+  --tk-num: #f0a868;
+  --tk-lit: #f08cc4;
+}
+
+#panel-formater .ln-wrap[hidden],
+#panel-formater .code-tree[hidden],
+#panel-formater .ct-toolbar[hidden],
+#panel-formater .seg[hidden] { display: none !important; }
+
+.ct-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ct-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Drzewo zajmuje miejsce pola wyniku: ta sama ramka, tło i czcionka. */
+/* Wysokość jak pole tekstowe (60vh); uchwyt w rogu zmienia ją tak samo jak przy polu tekstowym.
+   Obok pola „Wejście” (szeroki ekran) wysokość ustala niżej reguła .fmt-out-card. */
+/* Kolory kolumny numerów jako zmienne — style „zeszyt” i „prosty” podmieniają tylko je.
+   Tło pola rysuje kolumnę na całą wysokość (także pod ostatnią linią i nad pierwszą),
+   a numery w liniach leżą na niej z tym samym tłem i kreską. */
+.code-tree {
+  --ct-bg: var(--surface-alt);
+  --ct-gutter-bg: var(--surface);
+  --ct-gutter-line: var(--border);
+  --ct-gutter-line-w: 1px;
+  --ct-gutter-w: calc((var(--ct-digits, 3) + 1) * 1ch + 18px);
+  flex: 1 1 auto;
+  height: 60vh;
+  min-height: 120px;
+  resize: vertical;
+  overflow: auto;
+  padding: 10px 0;
+  background:
+    linear-gradient(to right,
+      var(--ct-gutter-bg) calc(var(--ct-gutter-w) - var(--ct-gutter-line-w)),
+      var(--ct-gutter-line) 0 var(--ct-gutter-w),
+      transparent 0) no-repeat,
+    var(--ct-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.code-tree:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Na stronie są tylko wiersze z okna (js/drzewo-kodu.js): .ct-spacer ma wysokość wszystkich
+   widocznych wierszy i szerokość najdłuższej linii, a .ct-rows leży w nim na pozycji pierwszego
+   wyświetlonego wiersza. Każdy wiersz ma wysokość dokładnie jednej linii (1lh). */
+.ct-spacer {
+  position: relative;
+  width: calc(var(--ct-gutter-w) + 22px + var(--ct-cols, 80) * 1ch + 16px);
+  min-width: 100%;
+}
+.ct-rows { position: absolute; left: 0; right: 0; }
+
+.ct-line {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: 1lh;
+  cursor: text;
+}
+
+.ct-line.ct-node { cursor: pointer; }
+
+/* Podświetlenie z koloru akcentu, a pasek z lewej jako tło (nie cień) — w stylach „zeszyt”
+   i „prosty” tło pola i --surface są tego samego koloru, a „prosty” wyłącza cienie. */
+.ct-line:hover { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
+.ct-line.ct-current { background-color: var(--ct-current-bg); }
+/* Trafienia wyszukiwania: słabsze, w innym kolorze niż wybrany wiersz, żeby nie odciągały od niego uwagi. */
+.ct-line.ct-match { background-color: var(--find-bg); }
+.ct-line.ct-match.ct-current { background-color: var(--ct-current-bg); }
+
+/* Trafienia w widoku „Tekst”: warstwa pod przezroczystym polem tekstowym (js/formater.js). */
+.find-layer {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.find-mark { position: absolute; border-radius: 2px; background: var(--find-bg); }
+.find-mark.find-current { background: var(--find-current-bg); box-shadow: 0 0 0 1px var(--find-current-line); }
+#panel-formater .ln-wrap > textarea { position: relative; z-index: 1; }
+/* Numer wybranej linii: pasek akcentu (numery mają własne tło i przykrywają lewy brzeg linii). */
+.code-tree .ct-line.ct-current .ct-ln,
+.ct-node-item.active {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-size: 3px 100%;
+  background-repeat: no-repeat;
+}
+.code-tree .ct-line.ct-current .ct-ln { color: var(--accent); }
+.ct-node-item.active { background-color: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* Kolumna numerów jak w trybie „Tekst” (js/numery-linii.js): ta sama szerokość i przygaszony kolor. */
+.ct-ln {
+  position: sticky;
+  left: 0;
+  flex: 0 0 auto;
+  width: var(--ct-gutter-w);
+  padding-right: 8px;
+  text-align: right;
+  color: color-mix(in srgb, var(--text-muted) 70%, var(--surface));
+  background: var(--ct-gutter-bg);
+  border-right: var(--ct-gutter-line-w) solid var(--ct-gutter-line);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.ct-fold {
+  flex: 0 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1;
+  user-select: none;
+}
+
+.ct-node:hover .ct-fold { color: var(--accent); }
+
+.ct-tx { white-space: pre; padding-right: 16px; }
+
+.ct-sum {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.ct-sum em { font-style: normal; opacity: 0.8; }
+
+/* Grupa po 100 elementów (bez numeru linii — to nie jest linia wyniku). */
+.ct-glabel { color: var(--text-muted); font-weight: 700; }
+.ct-group:hover .ct-glabel { color: var(--accent); }
+
+.ct-too-big { padding: 12px 16px; color: var(--text-muted); }
+.code-tree.ct-message { background: var(--ct-bg); }
+
+.tk-tag { color: var(--tk-tag); }
+.tk-attr { color: var(--tk-attr); }
+.tk-val, .tk-str { color: var(--tk-val); }
+.tk-key { color: var(--tk-tag); }
+.tk-num { color: var(--tk-num); }
+.tk-lit, .tk-ent { color: var(--tk-lit); }
+.tk-com { color: var(--tk-com); font-style: italic; }
+.tk-punc { color: var(--text-muted); }
+
+/* Kopiowanie ścieżki odsunięte od przycisków poziomów. */
+.ct-path-copy { margin-left: 16px; }
+
+/* Ścieżka klikniętej linii — na końcu paska narzędzi drzewa. */
+.ct-path {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin-left: 4px;
+  overflow-wrap: anywhere;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- zwinięte pole „Wejście” ---------- */
+
+/* Drzewo ma linie o szerokości treści — bez min-width: 0 rozpychałoby kolumnę wyniku. */
+.fmt-grid > .field, .fmt-grid .code-tree { min-width: 0; }
+
+/* ---------- pełny widok wyniku ---------- */
+
+#panel-formater .ct-nav[hidden] { display: none !important; }
+
+html.fmt-full-open { overflow: hidden; }
+
+/* Pełny widok przykrywa całą stronę (także nagłówek). Tło i odstępy z !important, bo style
+   „zeszyt” i „prosty” robią karty przezroczyste i bez marginesów. */
+#panel-formater .field.card.fmt-full {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  margin: 0;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: var(--bg) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.field.fmt-full .code-tree {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  resize: none;
+  /* miejsce na przyklejoną nawigację, żeby nie zasłaniała ostatnich linii */
+  padding-bottom: 72px;
+}
+
+.field.fmt-full .ln-wrap { flex: 1 1 0; min-height: 0; }
+.field.fmt-full #fmtOutput { min-height: 0; resize: none; }
+
+.ct-nav { gap: 6px; }
+
+.ct-nodes { position: relative; }
+
+/* Szerokość = lista różnic + licznik w porównywarce (css/porownywacz.css), więc oba paski są równe. */
+.ct-nodes input {
+  width: calc(var(--nav-field-w) + 6px + var(--nav-pos-w));
+  box-sizing: border-box;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+/* Licznik „k / n” na stałym miejscu przy prawej krawędzi pola (skrypt rezerwuje na niego padding,
+   więc wpisywany tekst pod niego nie wchodzi). */
+.find-pos {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ct-nodes-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.ct-nodes-list[hidden] { display: none; }
+
+.ct-node-item {
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-node-item:hover { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+.ct-node-ln {
+  display: inline-block;
+  min-width: 5ch;
+  margin-right: 8px;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-node-more { padding: 6px 10px; color: var(--text-muted); font-style: italic; }
+
+/* ---------- wysokość wyniku = wysokość pola „Wejście” ----------
+   Gdy wejście i wynik stoją obok siebie, wynik (tekst albo drzewo) wypełnia resztę karty i nie
+   rozpycha wiersza — inaczej pasek narzędzi drzewa podnosiłby też pole wejścia. Uchwyt w rogu
+   wyniku zmienia wysokość pola wejścia (js/formater.js), a wynik idzie za nim. */
+@media (min-width: 901px) {
+  .fmt-out-card:not(.fmt-full) .ln-wrap { flex: 1 1 0; min-height: 0; }
+  .fmt-out-card:not(.fmt-full) #fmtOutput { min-height: 0; }
+  .fmt-out-card:not(.fmt-full) .code-tree { flex: 1 1 0; height: auto; min-height: 0; }
+}

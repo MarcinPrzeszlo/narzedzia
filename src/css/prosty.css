@@ -1,0 +1,174 @@
+/* ---------- styl „tryb prosty jak dupcenie” ----------
+   Odwzorowanie pierwotnego generator_hasel.html: Arial, zwykła strona bez kart i cieni,
+   a pola, listy i przyciski w domyślnym wyglądzie przeglądarki (appearance i kolory „revert”).
+   Kolory to kolory systemowe (Canvas, Field, ButtonBorder…), więc w ciemnym motywie
+   przeglądarka sama rysuje ciemne kontrolki. Działa przy <html data-style="prosty">.
+   Kolory podświetleń różnic zostają, bo niosą informację. */
+
+:root[data-style="prosty"] {
+  --bg: Canvas;
+  --surface: Canvas;
+  --surface-alt: Field;
+  --border: ButtonBorder;
+  --text: CanvasText;
+  --text-muted: GrayText;
+  --accent: LinkText;
+  --accent-hover: LinkText;
+  --accent-contrast: Canvas;
+  --danger-text: #b00020;
+  --shadow: none;
+}
+
+/* Jasny: lekko szare tło strony, żeby białe pola przeglądarki się od niego odcinały. */
+:root[data-style="prosty"]:not([data-theme="dark"]) { --bg: #f5f4f4; }
+
+:root[data-style="prosty"][data-theme="dark"] { --danger-text: #ff8a9a; }
+
+/* Zero zaokrągleń i cieni poza kontrolkami — te zostają przeglądarkowe. */
+:root[data-style="prosty"] *:not(input):not(select):not(button):not(textarea) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+:root[data-style="prosty"] body {
+  font-family: Arial, sans-serif;
+  line-height: 1.4;
+}
+
+:root[data-style="prosty"] h1 { font-size: 2em; font-weight: bold; letter-spacing: normal; }
+:root[data-style="prosty"] .panel-head h2 { font-size: 1.5em; font-weight: bold; letter-spacing: normal; }
+:root[data-style="prosty"] .section-title { font-weight: bold; }
+
+/* ---------- strona bez kart ---------- */
+
+:root[data-style="prosty"] .card {
+  background: transparent;
+  border-color: transparent;
+}
+
+:root[data-style="prosty"] .options.card,
+:root[data-style="prosty"] .field.card,
+:root[data-style="prosty"] .hash-card.card {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Pływająca nawigacja po różnicach musi mieć tło, bo leży nad treścią. */
+:root[data-style="prosty"] .ct-nodes-list,
+:root[data-style="prosty"] .diff-nav {
+  background: Canvas;
+  border: 1px solid ButtonBorder;
+}
+
+/* ---------- natywne kontrolki ---------- */
+
+:root[data-style="prosty"] input:not([type="checkbox"]),
+:root[data-style="prosty"] select,
+:root[data-style="prosty"] textarea,
+:root[data-style="prosty"] button {
+  appearance: auto;
+  background: revert;
+  border: revert;
+  border-radius: revert;
+  color: revert;
+  box-shadow: none;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  font-weight: normal;
+}
+
+:root[data-style="prosty"] input:not([type="checkbox"]),
+:root[data-style="prosty"] select { padding: 8px; }
+
+:root[data-style="prosty"] button { padding: 8px 14px; cursor: pointer; }
+
+:root[data-style="prosty"] .btn-mini { padding: 2px 8px; font-size: 13px; }
+
+:root[data-style="prosty"] button:hover,
+:root[data-style="prosty"] button.primary:hover,
+:root[data-style="prosty"] button.secondary:hover,
+:root[data-style="prosty"] .btn-mini:hover { background: revert; }
+
+/* Wybrany widok wyniku (Tekst | Drzewo) — bez koloru, tylko pogrubiony napis. */
+:root[data-style="prosty"] .seg .btn-mini[aria-pressed="true"] { background: revert; color: revert; border-color: revert; font-weight: bold; }
+
+:root[data-style="prosty"] input[type="checkbox"] { accent-color: auto; }
+
+:root[data-style="prosty"] textarea,
+:root[data-style="prosty"] input.mono,
+:root[data-style="prosty"] .ln-gutter,
+:root[data-style="prosty"] .diff-output,
+:root[data-style="prosty"] .code-tree,
+:root[data-style="prosty"] code {
+  font-family: Consolas, monospace;
+}
+
+/* Pole z numerami linii (i drzewo formatera) udaje zwykłe pole tekstowe przeglądarki. */
+:root[data-style="prosty"] .ln-wrap,
+:root[data-style="prosty"] .code-tree {
+  border: 1px solid ButtonBorder;
+  border-radius: 2px !important;
+}
+
+:root[data-style="prosty"] .ln-wrap { background: Field; }
+:root[data-style="prosty"] .code-tree { --ct-bg: Field; --ct-gutter-bg: Field; }
+
+:root[data-style="prosty"] .ln-wrap > textarea { border: 0; background: transparent; }
+:root[data-style="prosty"] .ln-gutter { background: Field; }
+
+:root[data-style="prosty"] textarea:focus,
+:root[data-style="prosty"] select:focus,
+:root[data-style="prosty"] input:focus,
+:root[data-style="prosty"] button:focus-visible,
+:root[data-style="prosty"] .ln-wrap:focus-within { outline: revert; outline-offset: revert; }
+
+/* ---------- zakładki: rząd zwykłych przycisków ---------- */
+
+:root[data-style="prosty"] .tabs {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  gap: 4px;
+}
+
+:root[data-style="prosty"] .tabs button { padding: 6px 10px; font-size: 14px; }
+
+:root[data-style="prosty"] .tabs button[aria-selected="true"] {
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- etykiety i drobiazgi ---------- */
+
+:root[data-style="prosty"] .field-head label,
+:root[data-style="prosty"] .opt-mode label,
+:root[data-style="prosty"] .gen-field > label { font-weight: bold; }
+
+:root[data-style="prosty"] .stat {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+}
+
+:root[data-style="prosty"] .cols-table .bulk-label::after { content: none; }
+:root[data-style="prosty"] .cols-table tr.bulk-row td { background: transparent; }
+:root[data-style="prosty"] .dropdown-menu { background: Canvas; border-color: ButtonBorder; }
+:root[data-style="prosty"] .error { font-weight: bold; }
+
+/* ---------- generatory ---------- */
+
+:root[data-style="prosty"] .gen-field { padding-left: 0; padding-right: 0; }
+
+/* Generator haseł: pola trochę mniejsze niż domyślne 8 px; kontenery jako zwykłe ramki. */
+:root[data-style="prosty"] #panel-hasla .pw-form input:not([type="checkbox"]),
+:root[data-style="prosty"] #panel-hasla .pw-form select,
+:root[data-style="prosty"] #panel-hasla .pw-run input,
+:root[data-style="prosty"] #panel-hasla .pw-item input { padding: 6px; }
+:root[data-style="prosty"] #panel-hasla .pw-run button { padding: 6px 14px; }
+:root[data-style="prosty"] .pw-group { background: transparent; }
+:root[data-style="prosty"] .pw-field { font-weight: bold; color: CanvasText; }
+:root[data-style="prosty"] #pwResults .pw-item input { font-family: Consolas, monospace; }
+
+/* Opisy pól wyboru pogrubione, jak etykiety w oryginale. */
+:root[data-style="prosty"] .checkbox { font-weight: bold; }

@@ -1,0 +1,311 @@
+/* ---------- porównywacz tekstów ---------- */
+
+.grid-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 720px) {
+  .grid-inputs { grid-template-columns: 1fr; }
+}
+
+.field { padding: 16px; }
+
+.field-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.field-head label {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+
+.field-head .meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.dropdown { position: relative; }
+
+/* Menu to popover (warstwa nad stroną, Esc i kliknięcie obok zamykają je natywnie), położone pod
+   przyciskiem przez CSS anchor positioning; przy braku miejsca przeskakuje nad przycisk albo w lewo. */
+.dropdown-menu {
+  inset: auto;
+  margin: 4px 0;
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  min-width: 230px;
+  padding: 4px;
+  flex-direction: column;
+}
+
+.dropdown-menu:popover-open { display: flex; }   /* samo display: flex pokazywałoby też zamknięte menu */
+
+.dropdown-menu button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.dropdown-menu button:hover { background: var(--surface-alt); }
+
+/* Opcje i przyciski z data-cmp widać tylko dla wybranego typu danych (Tekst / XML). */
+#panel-porownywacz [data-cmp][hidden] { display: none !important; }
+
+/* Podsumowanie normalizacji XML pod przyciskami. */
+.xml-summary { margin: 0 0 16px; }
+
+.options {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.opt-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.opt-mode label {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px 16px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.stat .value {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .label { color: var(--text-muted); }
+.stat.removed .value { color: var(--removed-text); }
+.stat.added .value { color: var(--added-text); }
+
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.only-diffs-toggle { margin-left: auto; font-size: 13px; }
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.swatch.added { background: var(--added-bg); border: 1px solid var(--added-border); }
+.swatch.removed { background: var(--removed-bg); border: 1px solid var(--removed-border); }
+
+.diff-output {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+/* Wiersz wyniku: numer linii w tekście 1, numer w tekście 2, znacznik, treść. */
+.dl { display: flex; }
+.dl .ln {
+  flex: 0 0 auto;
+  width: calc(var(--ln-digits, 3) * 1ch + 14px);
+  padding-right: 8px;
+  text-align: right;
+  color: var(--text-muted);
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.dl .ln + .ln { border-right: 1px solid var(--border); margin-right: 8px; }
+.dl .mk { flex: 0 0 1.4em; opacity: 0.7; user-select: none; }
+.dl .tx, .side-row .side-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dl.added { background: var(--added-bg); color: var(--added-text); }
+.dl.removed { background: var(--removed-bg); color: var(--removed-text); }
+
+/* „Pokaż tylko różnice”: wiersze bez zmian chowamy, w ich miejscu informacja ile pominięto. */
+.diff-output .skip { display: none; }
+.diff-output.only-diffs .eq { display: none; }
+.diff-output.only-diffs .skip {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 4px 0;
+  padding: 2px 12px;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border-top: 1px dashed var(--border);
+  border-bottom: 1px dashed var(--border);
+  user-select: none;
+}
+.diff-output.only-diffs .skip:first-child { margin-top: 0; }
+
+.diff-output .nav-current { outline: 2px solid var(--accent); outline-offset: -2px; }
+.diff-output span.nav-current { outline-offset: 0; }
+
+.diff-nav {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  max-width: calc(100vw - 32px);
+  box-shadow: var(--shadow);
+}
+.diff-nav[hidden] { display: none; }
+/* Wspólne wymiary pasków porównywarki i formatera — oba mają tę samą szerokość:
+   lista różnic + licznik obok = pole wyszukiwania formatera (licznik w polu). */
+.diff-nav { --nav-field-w: min(320px, 40vw); --nav-pos-w: 84px; }
+.diff-nav select { width: var(--nav-field-w); min-width: 0; padding: 5px 8px; font-size: 13px; }
+.diff-nav .btn-mini { padding: 5px 7px; align-self: stretch; display: inline-flex; align-items: center; }
+/* Odstęp między „początek / koniec” a „poprzednia / następna”. */
+.diff-nav .nav-sep { width: 1px; align-self: stretch; margin: 2px 2px; background: var(--border); }
+.diff-nav .btn-mini:disabled { opacity: 0.4; cursor: default; }
+.diff-nav-pos {
+  width: var(--nav-pos-w);
+  box-sizing: border-box;
+  text-align: left;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+#resultsSection { margin-bottom: 72px; }
+
+.diff-output .tok-added {
+  background: var(--added-bg);
+  color: var(--added-text);
+  border-radius: 3px;
+  padding: 1px 1px;
+}
+
+.diff-output .tok-removed {
+  background: var(--removed-bg);
+  color: var(--removed-text);
+  text-decoration: line-through;
+  border-radius: 3px;
+  padding: 1px 1px;
+}
+
+.char-diff-removed {
+  background: var(--removed-bg-strong);
+  border-radius: 2px;
+}
+
+.char-diff-added {
+  background: var(--added-bg-strong);
+  border-radius: 2px;
+}
+
+.side-by-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.side-row.side-left { border-right: 1px solid var(--border); }
+
+.side-row {
+  display: flex;
+  gap: 10px;
+  padding: 1px 8px;
+}
+
+.side-row .side-linenum {
+  flex: 0 0 32px;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.side-row .side-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.side-row.removed { background: var(--removed-bg); color: var(--removed-text); }
+.side-row.added { background: var(--added-bg); color: var(--added-text); }
+.side-row.gap .side-linenum { visibility: hidden; }
+
+footer.actions-row {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--border);
+}
+
