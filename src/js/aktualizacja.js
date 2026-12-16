@@ -3,7 +3,7 @@
    ===================================================================== */
 (function () {
   // Przy wydaniu: podnieś VERSION, zbuduj plik i dodaj na GitHubie release z tagiem „v<VERSION>” i załączonym narzedzia.html.
-  const VERSION = "1.1";
+  const VERSION = "1.2";
   const REPO = "MarcinPrzeszlo/narzedzia";   // „właściciel/repo”; puste = bez sprawdzania
   const STORAGE_KEY = "narzedzia:update";
   const DAY = 24 * 60 * 60 * 1000;
@@ -48,7 +48,8 @@
     banner.querySelector("[data-page]").href = release.page;
     const notes = banner.querySelector("[data-notes]");
     notes.hidden = !release.notes.trim();
-    notes.querySelector("pre").textContent = release.notes;   // tekst, nie HTML — treść z sieci
+    // Tekst, nie HTML — treść z sieci; bez znaczników Markdown (**, `, nagłówki #), listy zostają.
+    notes.querySelector("pre").textContent = release.notes.replace(/\*\*|`/g, "").replace(/^#+\s*/gm, "");
     banner.querySelector("[data-skip]").addEventListener("click", () => {
       state.skipped = release.tag;
       save(state);

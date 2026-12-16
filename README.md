@@ -15,8 +15,8 @@
 | `index.html` | szkielet strony: nagłówek, zakładki, znaczniki wszystkich paneli |
 | `favicon.svg` | ikona karty (niebieski młotek i klucz z czarnym obrysem); w `index.html` wklejona jako `data:` w `<link rel="icon">` — po zmianie wklej ją tam ponownie |
 | `css/wspolne.css` | kolory i motyw, nagłówek, zakładki, pola, przyciski, numery linii |
-| `css/prosty.css` | styl „tryb prosty jak dupcenie” — nakładka na resztę, działa przy `<html data-style="prosty">` |
-| `css/zeszyt.css` | styl „Zeszyt z donosami na współpracowników” (jasny: zeszyt, ciemny: tablica) — nakładka, działa przy `<html data-style="zeszyt">` |
+| `css/prosty.css` | styl, działa przy `<html data-style="prosty">` |
+| `css/zeszyt.css` | styl, działa przy `<html data-style="zeszyt">` |
 | `css/<narzędzie>.css` | style konkretnego narzędzia (`generatory.css` = hasła i numery testowe) |
 | `js/wspolne.js` | drobne funkcje dla wszystkich narzędzi: kopiowanie do schowka (`copyText()`), potwierdzenie na przycisku (`flashButton()`), odmiana liczebników (`plural()`), `escapeHtml()`; musi być dołączony jako pierwszy skrypt |
 | `js/numery-linii.js` | numery linii dla każdego `<textarea data-line-numbers>` |
